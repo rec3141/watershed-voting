@@ -1,0 +1,18 @@
+# Data is large and fully reproducible from pipeline/ — never commit it.
+data/raw/
+data/interim/
+data/out/
+
+# Built tiles get copied into site/ at build time
+site/tiles/*.pmtiles
+site/data/*.bin
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+*.swp
