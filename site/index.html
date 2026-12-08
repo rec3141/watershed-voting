@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watershed Voting</title>
+<meta name="description" content="What if the whole planet were redistricted by watersheds, fractally? Find your watershed district and redraw the world's representation along drainage divides.">
+<meta name="build" content="__BUILD__">
+<link rel="stylesheet" href="vendor/maplibre-gl-6.21.0/maplibre-gl.css">
+<link rel="stylesheet" href="css/site.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body class="map-page">
+<div id="map" role="region" aria-label="Map of watershed districts"></div>
+
+<aside id="panel">
+  <div id="dev-banner" class="dev-banner" hidden></div>
+
+  <header class="brand">
+    <h1>Watershed Voting</h1>
+    <p class="tagline">Lines drawn by rain, depth chosen by people.</p>
+    <nav><a href="about.html">Why watersheds?</a><a href="about.html#method">How it works</a></nav>
+  </header>
+
+  <section aria-labelledby="find-title">
+    <h2 class="section-title" id="find-title">Find your district</h2>
+    <div class="search-row">
+      <input id="q" type="search" placeholder="Town, city or address" autocomplete="off" spellcheck="false"
+             role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="false" aria-label="Search for a place">
+      <button id="locate" type="button" title="Use my location (stays in your browser)" aria-label="Use my location">◎</button>
+    </div>
+    <ul id="results" role="listbox" aria-label="Search results"></ul>
+    <p id="search-status" class="status" role="status"></p>
+    <p class="fineprint">Town names are matched in your browser. Addresses are looked up by
+      <a href="https://photon.komoot.io/" rel="noopener">Photon</a> (komoot, Germany), which sees what you type.
+      Your location never leaves the page. Or just click the map.</p>
+  </section>
+
+  <section id="card" aria-live="polite" hidden>
+    <h2 class="section-title" id="card-label">Selected point</h2>
+    <p class="address" id="card-address" title="Pfafstetter code: your watershed address. Bold digits are your district."></p>
+    <p class="kind" id="card-kind"></p>
+    <dl class="stats-grid" id="card-stats"></dl>
+    <ul class="chain" id="card-chain" aria-label="Nested basins at this point, largest first"></ul>
+    <p class="chain-note" id="card-note"></p>
+  </section>
+
+  <section aria-labelledby="t-title">
+    <h2 class="section-title" id="t-title">Redistrict the planet</h2>
+    <div class="mode" role="group" aria-label="Districting mode">
+      <button type="button" data-mode="adaptive" title="Descend the basin tree until each district holds at most the target population">By population</button>
+      <button type="button" data-mode="fixed" title="Use every basin at one Pfafstetter level, regardless of population">Fixed level</button>
+    </div>
+    <div id="adaptive-controls">
+      <div class="t-readout"><output id="t-out" for="t"></output><span class="unit">people per district, at most</span></div>
+      <input id="t" type="range" step="1" aria-label="Target people per district (log scale)">
+      <div class="presets" aria-label="Presets from real parliaments"></div>
+      <div class="seats-row"><label for="n">That's</label><input id="n" type="number" min="1" step="1"> <span>seats in a planetary assembly</span></div>
+    </div>
+    <div id="fixed-controls" hidden>
+      <div class="t-readout"><output id="lvl-out" for="lvl"></output><span class="unit">Pfafstetter level</span></div>
+      <input id="lvl" type="range" min="1" max="12" step="1" aria-label="Pfafstetter level">
+    </div>
+    <div class="mode" role="group" aria-label="Colour by" style="margin-top:12px">
+      <button type="button" data-color="district">Colour districts</button>
+      <button type="button" data-color="size">Colour by size</button>
+    </div>
+    <div class="legend" id="legend-district"></div>
+    <div class="legend" id="legend-size" hidden></div>
+    <label class="legend"><input type="checkbox" id="borders" checked> Show today's national borders</label>
+  </section>
+
+  <section aria-labelledby="stats-title">
+    <h2 class="section-title" id="stats-title">The whole planet at this setting</h2>
+    <dl class="stats-grid" id="stats-grid"><div><dt>Loading</dt><dd>…</dd></div></dl>
+  </section>
+
+  <footer>
+    <p>A thought experiment by <a href="https://northinglab.com/">Northing Lab</a>.
+       Basins: HydroBASINS (Lehner &amp; Grill 2013). Population: GHS-POP 2025 (EC JRC). Search: GeoNames, Photon.</p>
+    <p class="mono">build __BUILD__ · <a href="https://github.com/rec3141/watershed-voting">source</a></p>
+  </footer>
+</aside>
+</body>
+</html>

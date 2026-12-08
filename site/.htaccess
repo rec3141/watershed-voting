@@ -1,0 +1,104 @@
+# =============================================================================
+# watershed-voting: site/.htaccess  (DRAFT, 2026-12-07)
+# Target: https://northinglab.com/watershed-voting/ (DreamHost shared Apache 2.4)
+#
+# Rules:
+#  - Apache has no trailing comments. Keep every comment on its own line.
+#  - Module-specific blocks sit inside <IfModule>, so a missing module
+#    cannot turn the whole site into a 500 error.
+#  - Nothing here uses absolute paths, so the site can move to another
+#    subdirectory unchanged. (Regexes below match on path *segments*.)
+#  - See docs/research/web-stack.md, section "Hosting", for the reasoning and
+#    for the curl checks to run after each deploy.
+# =============================================================================
+
+DirectoryIndex index.html
+Options -Indexes
+# ETag = size + mtime (no inode). pmtiles.js compares ETags between range
+# requests to detect a file swapped mid-session, so they must be stable.
+FileETag MTime Size
+
+# --- 1. MIME types -----------------------------------------------------------
+<IfModule mod_mime.c>
+  # Media type recommended by the PMTiles v3 spec. It is not on any
+  # compression list.
+  AddType application/vnd.pmtiles .pmtiles
+  # Browsers refuse to run an ES module served as application/octet-stream.
+  # MapLibre GL JS v6 ships only .mjs files.
+  AddType text/javascript .js .mjs
+  AddType application/json .json .map
+  AddType application/geo+json .geojson
+  # MapLibre glyph ranges: fonts/{fontstack}/{start}-{end}.pbf
+  AddType application/x-protobuf .pbf
+  AddType application/manifest+json .webmanifest
+  # Static place index for search (data/places.tsv, see geocoding.md)
+  AddType text/tab-separated-values .tsv
+  AddType text/csv .csv
+  AddCharset utf-8 .html .css .js .mjs .json .geojson .svg .txt .tsv .csv
+</IfModule>
+
+# --- 2. Never compress byte-range responses (this protects PMTiles) ----------
+# Measured on northinglab.com on 2026-12-07: when DreamHost gzips a file and a
+# Range request comes in, it either ignores the Range (200 + whole file:
+# game.js) or returns a slice of the *gzipped* bytes (206 + Content-Encoding:
+# gzip: icon.svg). Either one breaks PMTiles. application/octet-stream (.bin)
+# was not compressed, and this keeps .pmtiles the same way whatever the type.
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Request_URI "\.pmtiles$" no-gzip no-brotli dont-vary
+  # Also skip compression for any request that carries a Range header.
+  SetEnvIf Range "." no-gzip no-brotli
+</IfModule>
+
+# --- 3. Compress the text we serve (DreamHost does not gzip JSON by default) --
+# Measured: erowid/map.json (13 MB) is served without compression. Glyph PBFs
+# and style or lookup JSON compress 2-5x.
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/csv text/tab-separated-values text/javascript application/javascript application/json application/geo+json application/manifest+json application/x-protobuf image/svg+xml
+  </IfModule>
+</IfModule>
+
+# --- 4. Caching --------------------------------------------------------------
+# By default DreamHost caches .js for about 30 days (the owner's experience),
+# .json and .bin for 2 days, and .html for 10 minutes (measured). Policy:
+#   * HTML and our own JS, CSS and JSON (app code, style.json, config, lookup
+#     tables): "no-cache". The browser keeps a copy but revalidates it every
+#     time, and Apache answers 304. No ?v= strings are needed. That matters
+#     because native ES-module imports (import './x.js') cannot carry them.
+#   * vendor/<name>-<x.y.z>/... and tiles/<name>-<YYYYMMDD>[a-z].pmtiles:
+#     the version is in the name, so cache for a year as immutable. Publish
+#     a NEW file name for each build and never overwrite a .pmtiles in place.
+#   * fonts/ and sprites/ (rarely change): 30 days.
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+  Header unset Expires
+  Header set Cache-Control "no-cache"
+  Header set X-Content-Type-Options "nosniff"
+
+  <If "%{REQUEST_URI} =~ m#/vendor/[^/]+-\d+\.\d+\.\d+[^/]*/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <ElseIf "%{REQUEST_URI} =~ m#/tiles/[^/]+-\d{8}[a-z]?\.pmtiles$#">
+    Header set Cache-Control "public, max-age=31536000, immutable, no-transform"
+  </ElseIf>
+  <ElseIf "%{REQUEST_URI} =~ m#\.pmtiles$#">
+    # Unversioned archive (dev or preview only): revalidate. Never transform.
+    Header set Cache-Control "no-cache, no-transform"
+  </ElseIf>
+  <ElseIf "%{REQUEST_URI} =~ m#/(fonts|sprites)/#">
+    Header set Cache-Control "public, max-age=2592000"
+  </ElseIf>
+</IfModule>
+
+# --- 5. Cross-origin use (off: same origin needs none of this) ----------------
+# Only needed if the .pmtiles files are ever served from another origin
+# (for example a CDN or bucket) or used by another site:
+# <IfModule mod_headers.c>
+#   <FilesMatch "\.pmtiles$">
+#     Header set Access-Control-Allow-Origin "*"
+#     Header set Access-Control-Allow-Headers "Range, If-Match"
+#     Header set Access-Control-Expose-Headers "ETag, Content-Range, Content-Length"
+#   </FilesMatch>
+# </IfModule>

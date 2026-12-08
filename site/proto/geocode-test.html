@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only photon.komoot.io may be contacted; no external scripts, styles or fonts. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://photon.komoot.io; img-src data:">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Watershed voting: location search test (Photon)</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1b1f23; --muted: #5c6670; --bg: #fff; --hl: #e6f0fa; --line: #d0d7de; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --muted: #9aa5b1; --bg: #0d1117; --hl: #1f2d3d; --line: #30363d; } }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg);
+         max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.25rem; margin: 0 0 .25rem; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .row { display: flex; gap: .5rem; margin-top: 1rem; }
+  input[type=search] { flex: 1; font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 6px;
+                       background: var(--bg); color: var(--fg); }
+  button { font: inherit; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+           color: var(--fg); cursor: pointer; }
+  ul { list-style: none; margin: .4rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+  ul:empty { display: none; }
+  li { padding: .45rem .7rem; cursor: pointer; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  li[aria-selected=true], li:hover { background: var(--hl); }
+  li .name { font-weight: 600; }
+  li .coords { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; color: var(--muted); }
+  #status { min-height: 1.3em; margin-top: .4rem; }
+  #picked { margin-top: 1rem; padding: .6rem .7rem; border-left: 3px solid #2f81f7; font-family: ui-monospace, Menlo, monospace; font-size: .85rem; white-space: pre-wrap; }
+  #picked:empty { display: none; }
+  footer { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+  a { color: #2f81f7; }
+</style>
+</head>
+<body>
+<h1>Find your watershed district: search test</h1>
+<p class="muted">Proof of concept: type-ahead place/address search using the public Photon geocoder (OpenStreetMap data).
+  No map here; the real site would fly the map to the chosen point and look up the district locally.</p>
+
+<div class="row">
+  <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. Winnipeg, Kathmandu, 10 Downing Street London"
+         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" aria-label="Search for a place or address">
+  <button id="locate" type="button" title="Uses your browser's location; nothing is sent to any server">Use my location</button>
+</div>
+<div id="status" class="muted" aria-live="polite"></div>
+<ul id="results" role="listbox" aria-label="Search results"></ul>
+<div id="picked" aria-live="polite"></div>
+
+<footer class="muted">
+  <p><strong>Privacy:</strong> what you type (after 3 characters) is sent to
+    <a href="https://photon.komoot.io/" rel="noopener">photon.komoot.io</a>, a free service run by komoot GmbH (Germany).
+    Your browser's IP address is visible to them, as with any web request. "Use my location" stays in your browser.</p>
+  <p>Search by <a href="https://photon.komoot.io/" rel="noopener">Photon</a> (komoot) &middot;
+    Data &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>, ODbL.</p>
+  <p id="stats"></p>
+</footer>
+
+<script>
+"use strict";
+(() => {
+  const ENDPOINT = "https://photon.komoot.io/api/";
+  const DEBOUNCE_MS = 350;     // wait this long after the last keystroke
+  const MIN_CHARS = 3;         // don't query for 1-2 characters
+  const MIN_INTERVAL_MS = 1000;// never send more than ~1 request/second per tab
+  const LIMIT = 7;
+  // The public instance accepts only these languages; anything else returns HTTP 400.
+  const PHOTON_LANGS = ["en", "de", "fr"];
+  const lang = (navigator.languages || [navigator.language || "en"])
+    .map(l => String(l).slice(0, 2).toLowerCase()).find(l => PHOTON_LANGS.includes(l)) || "default";
+
+  const $q = document.getElementById("q"), $list = document.getElementById("results"),
+        $status = document.getElementById("status"), $picked = document.getElementById("picked"),
+        $stats = document.getElementById("stats"), $locate = document.getElementById("locate");
+
+  const cache = new Map();     // normalized query -> features (session-only)
+  let timer = 0, inflight = null, lastSent = 0, sent = 0, keystrokes = 0, cacheHits = 0;
+  let pausedUntil = 0, features = [], active = -1;
+
+  const norm = s => s.trim().replace(/\s+/g, " ").toLowerCase();
+  const fmt = n => Number(n).toFixed(5);
+
+  function label(p) {
+    const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const parts = [street && street !== p.name ? street : "", p.city || p.locality || p.district,
+                   p.county, p.state, p.country].filter(Boolean);
+    return [...new Set(parts)].filter(x => x !== p.name).join(", ");
+  }
+
+  function render() {
+    $list.textContent = "";
+    features.forEach((f, i) => {
+      const p = f.properties, [lon, lat] = f.geometry.coordinates;
+      const li = document.createElement("li");
+      li.id = "opt" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(i === active));
+      const name = document.createElement("div"); name.className = "name";
+      name.textContent = p.name || [p.housenumber, p.street].filter(Boolean).join(" ") || "(unnamed)";
+      const ctx = document.createElement("div"); ctx.textContent = label(p) + (p.type ? "  · " + p.type : "");
+      const co = document.createElement("div"); co.className = "coords"; co.textContent = `lat ${fmt(lat)}, lon ${fmt(lon)}`;
+      li.append(name, ctx, co);
+      li.addEventListener("mousedown", e => { e.preventDefault(); choose(i); });
+      $list.append(li);
+    });
+    $q.setAttribute("aria-expanded", String(features.length > 0));
+    $q.setAttribute("aria-activedescendant", active >= 0 ? "opt" + active : "");
+    $stats.textContent = `Keystrokes: ${keystrokes} · requests sent: ${sent} · cache hits: ${cacheHits} · lang=${lang}`;
+  }
+
+  function choose(i) {
+    const f = features[i]; if (!f) return;
+    const p = f.properties, [lon, lat] = f.geometry.coordinates;
+    $picked.textContent = `Selected: ${p.name || ""} ${label(p) ? "(" + label(p) + ")" : ""}\n` +
+      `lat ${fmt(lat)}, lon ${fmt(lon)}` + (p.extent ? `\nextent [W,N,E,S]: ${p.extent.map(fmt).join(", ")}` : "") +
+      `\nosm: ${p.osm_type}${p.osm_id}\n-> real site: map.flyTo / fitBounds, then look up the district polygon at this point.`;
+    features = []; active = -1; render();
+  }
+
+  async function search(raw) {
+    const key = norm(raw);
+    if (key.length < MIN_CHARS) { features = []; active = -1; $status.textContent = ""; render(); return; }
+    if (cache.has(key)) { cacheHits++; features = cache.get(key); active = -1; $status.textContent = ""; render(); return; }
+    const now = Date.now();
+    if (now < pausedUntil) { $status.textContent = "Search is resting for a moment (rate limited); try again shortly."; return; }
+    const wait = lastSent + MIN_INTERVAL_MS - now;
+    if (wait > 0) { clearTimeout(timer); timer = setTimeout(() => search($q.value), wait); return; }
+
+    if (inflight) inflight.abort();               // drop stale requests
+    inflight = new AbortController();
+    const url = new URL(ENDPOINT);
+    url.searchParams.set("q", raw.trim());
+    url.searchParams.set("limit", String(LIMIT));
+    url.searchParams.set("lang", lang);
+    lastSent = now; sent++;
+    $status.textContent = "Searching…";
+    try {
+      const res = await fetch(url, { signal: inflight.signal, credentials: "omit", cache: "default" });
+      if (res.status === 429) { pausedUntil = Date.now() + 30000; throw new Error("rate limited (HTTP 429)"); }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      features = Array.isArray(data.features) ? data.features : [];
+      cache.set(key, features);
+      active = -1;
+      $status.textContent = features.length ? "" : "No matches.";
+      if (norm($q.value) === key) render();
+    } catch (err) {
+      if (err.name === "AbortError") return;
+      features = []; active = -1; render();
+      $status.textContent = "Search unavailable: " + err.message + ". (The real site would fall back to its built-in city list.)";
+    }
+  }
+
+  $q.addEventListener("input", () => {
+    keystrokes++;
+    clearTimeout(timer);
+    timer = setTimeout(() => search($q.value), DEBOUNCE_MS);
+  });
+  $q.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" && features.length) { active = (active + 1) % features.length; render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp" && features.length) { active = (active - 1 + features.length) % features.length; render(); e.preventDefault(); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      if (active >= 0) choose(active);
+      else { clearTimeout(timer); search($q.value).then(() => { if (features.length) choose(0); }); }
+    } else if (e.key === "Escape") { features = []; active = -1; render(); }
+  });
+  $q.addEventListener("blur", () => setTimeout(() => { features = []; active = -1; render(); }, 150));
+
+  $locate.addEventListener("click", () => {
+    if (!("geolocation" in navigator) || !window.isSecureContext) {
+      $status.textContent = "Location needs HTTPS (or localhost) and a browser that supports it."; return;
+    }
+    $status.textContent = "Asking your browser for your location…";
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude: lat, longitude: lon, accuracy } = pos.coords;
+      $status.textContent = "";
+      $picked.textContent = `Your location (not sent anywhere): lat ${fmt(lat)}, lon ${fmt(lon)} ±${Math.round(accuracy)} m` +
+        `\n-> real site: look up the district polygon at this point locally.`;
+    }, err => { $status.textContent = "Location unavailable: " + err.message; },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

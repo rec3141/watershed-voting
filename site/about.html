@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Watersheds?</title>
+<meta name="description" content="The idea behind Watershed Voting: Powell's 1890 watershed commonwealths, Pfafstetter's nested basin codes, real basin governments, and what a watershed map of representation gets right and wrong.">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="essay">
+<main>
+  <a class="back" href="./">← Back to the map</a>
+
+  <h1>Every raindrop has an address</h1>
+  <p class="dek">What would representation look like if the lines were drawn by rain instead of by legislators? A thought experiment, at planetary scale.</p>
+
+  <p>Everyone on Earth lives in a drainage basin. Rain that falls on your roof runs to a creek, then a river, then a bigger river, and finally the sea or an inland lake. The land that drains to the same point is a watershed. Every watershed sits inside a larger one, and so on up to the river mouths and continental divides.</p>
+
+  <p>Political maps mostly ignore this. Borders follow rivers, so the river divides the people who live on its two banks. Or they follow old treaty lines, survey grids, or whatever a majority party found convenient last time. This site asks what happens if you do the opposite: <strong>put every river inside a district and every drainage divide on a border, at every scale, for the whole planet.</strong></p>
+
+  <div class="callout"><p><strong>The rule in one sentence:</strong> start with the continents, and keep splitting each basin into its sub-basins until every district holds no more than a target number of people. Nature picks where the lines go. One number picks how far down to go.</p></div>
+
+  <h2>A postal address for water</h2>
+
+  <p>The tool that makes this possible was invented by Otto Pfafstetter, an engineer at Brazil's national sanitation department, in 1989. It was formalized for global use by the USGS scientists K. L. and J. P. Verdin in 1999.<sup><a href="#r-verdin">[1]</a></sup> The rule is simple enough to do by hand:</p>
+  <ol>
+    <li>Follow the main river from its mouth to its source. At each fork, the main stem is the branch that drains more land.</li>
+    <li>Find the four tributaries that drain the most land. Number them 2, 4, 6 and 8, going upstream.</li>
+    <li>The five stretches of main stem between and above them are the <em>interbasins</em> 1, 3, 5, 7 and 9. Interbasin 9 is always the headwaters.</li>
+    <li>Do the same inside each of the nine pieces, adding a digit, and keep going.</li>
+  </ol>
+
+  <figure>
+    <svg viewBox="0 0 640 260" role="img" aria-labelledby="pf-title pf-desc" style="width:100%;height:auto">
+      <title id="pf-title">Pfafstetter subdivision of a basin</title>
+      <desc id="pf-desc">A main river flows from right to left into the sea. Four large tributaries join it and are numbered 2, 4, 6 and 8 going upstream. The main-stem stretches between them are interbasins 1, 3, 5, 7 and 9.</desc>
+      <rect x="0" y="0" width="34" height="260" fill="var(--accent)" opacity=".18"/>
+      <text x="17" y="135" text-anchor="middle" font-size="11" fill="var(--ink-3)" transform="rotate(-90 17 135)">sea</text>
+      <g fill="none" stroke="var(--rule)" stroke-width="1.5">
+        <path d="M34 40 H140 V220 H34"/><path d="M140 40 H250 V220 H140"/><path d="M250 40 H360 V220 H250"/>
+        <path d="M360 40 H470 V220 H360"/><path d="M470 40 H606 V220 H470"/>
+      </g>
+      <path d="M34 140 C 150 140, 300 135, 600 128" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+      <g fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round">
+        <path d="M140 139 C 150 100, 170 70, 190 48"/><path d="M250 137 C 260 170, 285 200, 300 214"/>
+        <path d="M360 134 C 372 100, 395 74, 410 50"/><path d="M470 131 C 482 165, 500 192, 520 212"/>
+      </g>
+      <g font-size="20" font-weight="600" text-anchor="middle" fill="var(--ink)">
+        <text x="87" y="118">1</text><text x="190" y="80">2</text><text x="195" y="200">3</text>
+        <text x="300" y="185">4</text><text x="305" y="80">5</text><text x="412" y="80">6</text>
+        <text x="415" y="200">7</text><text x="522" y="185">8</text><text x="545" y="90">9</text>
+      </g>
+      <g font-size="11" fill="var(--ink-3)" text-anchor="middle">
+        <text x="87" y="235">interbasin</text><text x="195" y="235">tributary · interbasin</text><text x="305" y="235">tributary · interbasin</text>
+        <text x="415" y="235">tributary · interbasin</text><text x="538" y="235">tributary · headwaters</text>
+      </g>
+    </svg>
+    <figcaption>Even digits are the four biggest tributary basins and odd digits are the stretches of main stem between them. Each of the nine pieces splits the same way, one digit at a time.</figcaption>
+  </figure>
+
+  <p>So every place on land gets a code, read left to right from continent to creek. In the Verdins' own example, North America's basin 8 is the Mississippi. By the area rule its main stem is the Missouri, so the Missouri is the headwaters interbasin 89. Code 894 is the Platte, and 8946 is the South Platte. The digits carry topology: from two codes alone you can tell whether one place is upstream of the other.</p>
+
+  <p>The same rule works from continent to creek because river networks really are self-similar. Hack's law (1957) found that stream length grows as roughly the 0.6 power of drainage area.<sup><a href="#r-hack">[2]</a></sup> Rodríguez-Iturbe and Rinaldo later showed that such scaling emerges from networks that minimize energy loss.<sup><a href="#r-fractal">[3]</a></sup> That's why the district map looks much the same at every zoom level.</p>
+
+  <p>This site uses HydroBASINS, which applies Pfafstetter coding to the whole land surface outside Antarctica in twelve nested levels. The finest level has about a million basins averaging 130 km².<sup><a href="#r-hydrobasins">[4]</a></sup></p>
+
+  <h2>Finishing Powell's map</h2>
+
+  <p>The idea is not new. In 1878, John Wesley Powell told Congress that land and water laws written for the humid East would fail beyond the hundredth meridian, where farming needs irrigation. He proposed that settlers organize themselves into self-governing districts around their shared water.<sup><a href="#r-powell1878">[5]</a></sup> In 1890 he went further, in an article for <em>The Century</em> magazine:<sup><a href="#r-powell1890">[6]</a></sup></p>
+
+  <blockquote>The plan is to establish local self-government by hydrographic basins.<cite>John Wesley Powell, “Institutions for the Arid Lands,” 1890</cite></blockquote>
+
+  <p>Each basin, he argued, is bounded by “heights of land that rise as crests to part the waters,” and its upstream forests and downstream farms form one system. “Such a district of country is a commonwealth by itself.” Each district would have its own water courts, elect its own officers, and tax itself:</p>
+
+  <blockquote>The interests are theirs, the rights are theirs, the duties are theirs.<cite>Powell, 1890</cite></blockquote>
+
+  <p>He also noted that almost every basin already had enough people to govern itself. That is a population threshold, the same knob this site turns. The US Geological Survey drew him a map of the arid West divided into drainage districts. Congress built the West around federal dams and state lines instead.</p>
+
+  <p>Powell's idea had a long afterlife. Gary Snyder dedicated an essay to him. In another, Snyder wrote a line that could stand as this project's motto:</p>
+  <blockquote>The watershed is the first and last nation.<cite>Gary Snyder, “Coming into the Watershed,” 1992</cite></blockquote>
+  <p>Other people have redrawn the fifty US states along watersheds.<sup><a href="#r-kauffman">[7]</a></sup> This site's twist is to redraw <em>every</em> level, worldwide, and to let population decide how deep each branch goes.</p>
+
+  <p>Nesting is also an old democratic idea. Thomas Jefferson imagined ward, county, state and federal republics forming “a gradation of authorities, standing each on the basis of law.”<sup><a href="#r-jefferson">[8]</a></sup> Elinor Ostrom found that durable commons are governed by “nested enterprises.”<sup><a href="#r-ostrom">[9]</a></sup> River networks provide that nesting for free.</p>
+
+  <h2>Who already governs by watershed?</h2>
+
+  <p>Plenty of governments organize <em>water management</em> by basin. Almost none let ordinary people elect a basin government.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Body</th><th>Since</th><th>What it does</th><th>Directly elected?</th></tr></thead>
+    <tbody>
+      <tr><td>Spain's <em>confederaciones hidrográficas</em></td><td>1926</td><td>Basin water planning and concessions. Spain calls itself the first country to manage water by basin.</td><td>No</td></tr>
+      <tr><td>France's <em>comités de bassin</em>, the “water parliaments”</td><td>1964</td><td>Adopt basin plans. The water agencies levy charges and fund works.</td><td>No: seats go to local officials, water users, NGOs and the State</td></tr>
+      <tr><td>Dutch <em>waterschappen</em> (water boards)</td><td>13th century</td><td>Flood defence, water levels and quality, with their own tax</td><td class="yes">Yes, every four years</td></tr>
+      <tr><td>Nebraska's Natural Resources Districts</td><td>1972</td><td>Groundwater, flood control and soil conservation, with a property tax. The law requires boundaries to follow river basins.</td><td class="yes">Yes</td></tr>
+      <tr><td>New Zealand's regional councils</td><td>1989</td><td>Freshwater, soil and coast. Boundaries “largely conformed to water catchment areas.”</td><td class="yes">Yes</td></tr>
+      <tr><td>Brazil's <em>comitês de bacia</em></td><td>1997</td><td>Approve basin plans and propose water charges. The basin is the legal unit of national water policy.</td><td>No: government, users and civil society</td></tr>
+      <tr><td>Murray–Darling Basin Authority</td><td>2007</td><td>Sets how much water can be taken from Australia's largest river system</td><td>No: appointed</td></tr>
+      <tr><td>Tennessee Valley Authority</td><td>1933</td><td>Federal power, navigation and flood control</td><td>No: presidential appointees</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>The elected examples are small or limited to particular jobs, though New Zealand's councils come closest. No country elects a general-purpose legislature from watershed districts. That gap is the thought experiment.</p>
+
+  <h2>People, not acres</h2>
+
+  <blockquote>Legislators represent people, not trees or acres.<cite>Chief Justice Earl Warren, <em>Reynolds v. Sims</em>, 1964</cite></blockquote>
+
+  <p>A map drawn purely by hydrology fails that test badly. Pfafstetter splits basins by <em>area</em>, so two neighbouring basins can differ in population a millionfold. Water governance has a history of weighting land over people. The US Supreme Court let a California water district give votes by acreage.<sup><a href="#r-salyer">[10]</a></sup> This site's answer is the adaptive threshold:</p>
+
+  <ul>
+    <li><strong>Districts stop splitting once they're small enough.</strong> An empty desert basin stays one big district. A crowded delta subdivides again and again.</li>
+    <li><strong>The finest basins can elect several members.</strong> The finest basin in the data can still hold millions of people, for example in a megacity. Rather than draw lines that don't exist on the ground, it becomes a multi-member district, like Ireland's three-to-five-seat constituencies.</li>
+    <li><strong>Unequal districts are shown honestly.</strong> Because no basin is split below the target, districts range from nearly empty up to the target. The map reports the spread with standard measures of malapportionment<sup><a href="#r-samuels">[11]</a></sup> instead of hiding it.</li>
+    <li><strong>Upper tiers can use Penrose weighting.</strong> Every basin has up to nine sub-basins, so each could be governed by a council of nine. Penrose showed in 1946 that if delegates' votes are weighted by the <em>square root</em> of the population they represent, every citizen gets equal voting power.<sup><a href="#r-penrose">[12]</a></sup></li>
+  </ul>
+
+  <p>For scale, a few real assemblies: Ireland's Dáil has about one member per 30,000 people. The UK Commons has about one per 107,000. The US House averaged 761,169 per seat after the 2020 census. India's Lok Sabha has roughly one per 2.7 million. The map's presets use those numbers.</p>
+
+  <h2 id="method">How the map works</h2>
+
+  <ol>
+    <li><strong>Basins.</strong> HydroBASINS levels 1–12. When a basin doesn't subdivide, HydroBASINS repeats it at the next level, so each repeated chain is merged into a single node. The levels form a tree.</li>
+    <li><strong>People.</strong> The GHS-POP 2025 population grid from the European Commission's Joint Research Centre is summed over the finest basins, then added up the tree, so every parent's total exactly equals the sum of its children.</li>
+    <li><strong>Districts.</strong> At a target <em>T</em>, a basin is a district when it holds at most <em>T</em> people and its parent holds more. A finest-level basin with more than <em>T</em> people gets ⌈population ÷ <em>T</em>⌉ seats. Because totals only grow going up the tree, this splits the land into districts with no gaps or overlaps, for any <em>T</em>. Each district at a small <em>T</em> nests inside a district at a larger one, which gives tiers of councils for free.</li>
+    <li><strong>In your browser.</strong> Each basin carries its own population and its parent's. Redistricting the planet is therefore one comparison per basin, which the map redraws as you drag the slider.</li>
+  </ol>
+
+  <p><strong>Caveats.</strong> Levels 1–3 of HydroBASINS group whole river systems by hand, so they aren't strict Pfafstetter. Odd-numbered “interbasins” aren't true watersheds, because they receive water from upstream.<sup><a href="#r-omernik">[13]</a></sup> In flat deltas, karst and prairie-pothole country, divides are poorly defined and the elevation data shows it.</p>
+
+  <h2>What this map gets wrong</h2>
+
+  <p>Watersheds are one lens for seeing who shares water with whom. They aren't a claim that geography should decide identity.</p>
+  <ul>
+    <li><strong>Rivers join people as often as divides separate them.</strong> Valleys are corridors of trade and kinship. Historians have shown that “natural frontiers,” the Rhine above all, were political constructions.<sup><a href="#r-sahlins">[14]</a></sup> This map puts rivers <em>inside</em> districts, which honours that at the scale of a valley but splits lowland plains along divides no one notices.</li>
+    <li><strong>Divides make awkward borders.</strong> The 1783 Treaty of Paris drew part of the border between the US and British North America along “highlands” dividing the waters. Nobody could find them on the ground, which led to the Aroostook “war” and a new treaty in 1842. Chile and Argentina argued for a century over whether their border followed the highest peaks or the water divide.</li>
+    <li><strong>Water problems don't stay in watersheds.</strong> Aquifers, aqueducts, airsheds, labour markets and power grids cross divides.<sup><a href="#r-cohen">[15]</a></sup> In 1900 Chicago even reversed its river, sending its sewage across the divide between the Great Lakes and the Mississippi.</li>
+    <li><strong>Basins don't make politics go away.</strong> Basin bodies still face hard choices about boundaries, representation and accountability.<sup><a href="#r-blomquist">[16]</a></sup> River-basin planning has often served central engineering agencies more than local democracy.<sup><a href="#r-molle">[17]</a></sup></li>
+  </ul>
+
+  <h2>Upstream, downstream</h2>
+
+  <p>The 310 river basins shared between countries cover almost half the land and are home to just over half of humanity.<sup><a href="#r-mccracken">[18]</a></sup> Shared water is usually handled by cooperation, not war. Of 1,831 international water events between 1948 and 1999, two-thirds were cooperative, and no country formally declared war over water.<sup><a href="#r-bar">[19]</a></sup> The tension is real all the same: the Nile, the Indus, the Colorado and the Mekong are all live disputes. On the map, your district's upstream neighbours are the people whose decisions shape the water you drink, and your downstream neighbours drink yours.</p>
+
+  <h2>Sources</h2>
+  <ol class="refs">
+    <li id="r-verdin">K. L. Verdin &amp; J. P. Verdin (1999), “A topological system for delineation and codification of the Earth's river basins,” <em>Journal of Hydrology</em> 218: 1–12. <a href="https://pubs.usgs.gov/publication/70021659">USGS</a></li>
+    <li id="r-hack">J. T. Hack (1957), <em>Studies of longitudinal stream profiles in Virginia and Maryland</em>, USGS Professional Paper 294-B. <a href="https://pubs.usgs.gov/publication/pp294B">USGS</a></li>
+    <li id="r-fractal">I. Rodríguez-Iturbe &amp; A. Rinaldo (1997), <em>Fractal River Basins: Chance and Self-Organization</em>, Cambridge University Press. Review: Rinaldo et al. (2014), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3932906"><em>PNAS</em></a>.</li>
+    <li id="r-hydrobasins">B. Lehner &amp; G. Grill (2013), “Global river hydrography and network routing,” <em>Hydrological Processes</em> 27: 2171–2186. <a href="https://www.hydrosheds.org/products/hydrobasins">HydroBASINS</a></li>
+    <li id="r-powell1878">J. W. Powell (1878), <em>Report on the Lands of the Arid Region of the United States</em>. <a href="https://www.gutenberg.org/ebooks/69995">Project Gutenberg</a></li>
+    <li id="r-powell1890">J. W. Powell (1890), “Institutions for the Arid Lands,” <em>The Century</em> 40: 111–116. <a href="https://archive.org/details/sim_century-illustrated-monthly-magazine_1890-05_40_1">Internet Archive</a></li>
+    <li id="r-kauffman">G. Kauffman (2002), “What if… the United States of America were based on watersheds?” <em>Water Policy</em> 4: 57–68. <a href="https://www.wrc.udel.edu/wp-content/uploads/2016/09/What-if-the-United-State-of-America-were-based-on-Watersheds-2002.pdf">PDF</a></li>
+    <li id="r-jefferson">T. Jefferson to J. C. Cabell, 2 February 1816. <a href="https://press-pubs.uchicago.edu/founders/documents/v1ch4s34.html">The Founders' Constitution</a></li>
+    <li id="r-ostrom">E. Ostrom (1990), <em>Governing the Commons</em>, design principle 8. <a href="https://ostromworkshop.indiana.edu/courses-teaching/teaching-tools/ostrom-design/index.html">Ostrom Workshop</a></li>
+    <li id="r-salyer"><em>Salyer Land Co. v. Tulare Lake Basin Water Storage District</em>, 410 U.S. 719 (1973). <a href="https://supreme.justia.com/cases/federal/us/410/719/">Justia</a></li>
+    <li id="r-samuels">D. Samuels &amp; R. Snyder (2001), “The value of a vote: malapportionment in comparative perspective,” <em>British Journal of Political Science</em> 31: 651–671.</li>
+    <li id="r-penrose">L. S. Penrose (1946), “The elementary statistics of majority voting,” <em>Journal of the Royal Statistical Society</em> 109: 53–57.</li>
+    <li id="r-omernik">J. M. Omernik et al. (2017), “How misapplication of the hydrologic unit framework diminishes the meaning of watersheds,” <em>Environmental Management</em> 60: 1–11. <a href="https://pubs.usgs.gov/publication/70188288">USGS</a></li>
+    <li id="r-sahlins">P. Sahlins (1990), “Natural frontiers revisited: France's boundaries since the seventeenth century,” <em>American Historical Review</em> 95: 1423–1451.</li>
+    <li id="r-cohen">A. Cohen &amp; S. Davidson (2011), “The watershed approach,” <em>Water Alternatives</em> 4: 1–14. <a href="https://doaj.org/article/e5f842f41458456c9ff539a211fe82cd">DOAJ</a></li>
+    <li id="r-blomquist">W. Blomquist &amp; E. Schlager (2005), “Political pitfalls of integrated watershed management,” <em>Society &amp; Natural Resources</em> 18: 101–117.</li>
+    <li id="r-molle">F. Molle (2009), “River-basin planning and management: the social life of a concept,” <em>Geoforum</em> 40: 484–494.</li>
+    <li id="r-mccracken">M. McCracken &amp; A. T. Wolf (2019), “Updating the Register of International River Basins of the world,” <em>International Journal of Water Resources Development</em> 35: 732–782. <a href="https://fletcher.tufts.edu/research/research-publications/updating-register-international-river-basins-world">Tufts</a></li>
+    <li id="r-bar">S. Yoffe, A. T. Wolf &amp; M. Giordano (2003), “Conflict and cooperation over international freshwater resources: indicators of basins at risk,” <em>JAWRA</em> 39: 1109–1126. <a href="https://transboundarywaters.ceoas.oregonstate.edu/sites/transboundarywaters.ceoas.oregonstate.edu/files/Database/ResearchProjects/BAR/BAR_chapter4.pdf">PDF</a></li>
+  </ol>
+
+  <h2>Data &amp; credits</h2>
+  <p>Basins, rivers and lakes from <a href="https://www.hydrosheds.org/">HydroSHEDS</a> (HydroBASINS, HydroRIVERS, HydroLAKES; WWF and McGill University). Population from the <a href="https://human-settlement.emergency.copernicus.eu/">Global Human Settlement Layer</a>, European Commission Joint Research Centre. Coastlines, rivers and borders from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Place names from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Address search by <a href="https://photon.komoot.io/">Photon</a>, using OpenStreetMap data (© OpenStreetMap contributors). Map rendering by <a href="https://maplibre.org/">MapLibre</a>. Code: <a href="https://github.com/rec3141/watershed-voting">github.com/rec3141/watershed-voting</a>.</p>
+  <p class="fineprint">This product watershed-voting incorporates data from the HydroSHEDS version 1 database which is © World Wildlife Fund, Inc. (2006-2022) and has been used herein under license. WWF has not evaluated the data as altered and incorporated within watershed-voting, and therefore gives no warranty regarding its accuracy, completeness, currency or suitability for any particular purpose. Portions of the HydroSHEDS v1 database incorporate data which are the intellectual property rights of © USGS (2006-2008), NASA (2000-2005), ESRI (1992-1998), CIAT (2004-2006), UNEP-WCMC (1993), WWF (2004), Commonwealth of Australia (2007), and Her Royal Majesty and the British Crown and are used under license. The HydroSHEDS v1 database and more information are available at <a href="https://www.hydrosheds.org">https://www.hydrosheds.org</a>. Lehner, B., Grill, G. (2013): Global river hydrography and network routing: baseline data and new approaches to study the world's large river systems. <i>Hydrological Processes</i>, 27(15): 2171–2186.</p>
+
+  <p><a class="back" href="./">← Back to the map</a></p>
+</main>
+</body>
+</html>

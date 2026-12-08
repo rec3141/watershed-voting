@@ -16,3 +16,8 @@ __pycache__/
 # OS / editors
 .DS_Store
 *.swp
+
+# Generated site data (rebuild with pipeline/scripts/build_dev_data.py and geonames_search_index.py)
+site/data/dev/
+site/data/places.tsv
+site/data/admin1.tsv
